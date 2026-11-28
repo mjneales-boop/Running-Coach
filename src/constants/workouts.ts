@@ -143,12 +143,21 @@ export const WORKOUTS: Record<string, WorkoutTemplate> = {
         exercises: [
           { id: 'runners-lunge', name: "Runner's Lunge w/ Rotation",  sets: 2, reps: '5/side', unit: 'check', muscles: ['legs'], tracked: false, note: 'Pelvis tucked, glutes on, ribs down. Rotate toward front leg.' },
           { id: 'ankle-rockers', name: 'Ankle Rockers (3 directions)', sets: 1, reps: '8 each', unit: 'check', muscles: ['calves'], tracked: false, note: 'Forward / inside / outside. Heel down, pause at end.' },
+          { id: 'hip-airplane', name: 'Hip Airplanes', sets: 2, reps: '5/side', unit: 'check', muscles: ['legs'], tracked: false, note: 'Slow, hold a wall if needed. Hip stability for single-leg stance.' },
+        ],
+      },
+      {
+        // Elasticity before load: pogos are a nervous-system primer, and they are
+        // worthless on legs already fatigued by squats. Low fatigue, year-round.
+        name: 'Elastic',
+        exercises: [
+          { id: 'pogo-hops', name: 'Pogo Hops', sets: 3, reps: '15', unit: 'bodyweight', muscles: ['calves'], tracked: false, note: 'Stiff ankles, quick ground contact, small hops. Quality over height.' },
         ],
       },
       {
         name: 'Strength',
         exercises: [
-          { id: 'squat',     name: 'Squat',                        sets: 4, reps: '≤6',       unit: 'kg', muscles: ['legs'], tracked: true, note: 'Heavy, low rep. Full depth, brace hard, controlled descent.' },
+          { id: 'squat',     name: 'Squat',                        sets: 3, reps: '≤6',       unit: 'kg', muscles: ['legs'], tracked: true, note: 'Heavy, low rep. Full depth, brace hard, controlled descent.' },
           { id: 'sl-rdl',    name: 'Single-Leg Romanian Deadlift', sets: 3, reps: '6–8/leg',  unit: 'kg', muscles: ['legs'], tracked: true, note: 'Opposite-hand load, hips square, slow control.' },
           { id: 'bulgarian', name: 'Bulgarian Split Squat',        sets: 3, reps: '6–8/leg',  unit: 'kg', muscles: ['legs'], tracked: true, note: 'Slow descent + pause, upright torso, glutes active.' },
           { id: 'hip-thrust', name: 'Hip Thrust',                  sets: 3, reps: '6–8',      unit: 'kg', muscles: ['legs'], tracked: true, note: 'Full lockout, ribs down, pause at top.' },
@@ -158,7 +167,10 @@ export const WORKOUTS: Record<string, WorkoutTemplate> = {
         name: 'Lower Leg & Stability',
         exercises: [
           { id: 'calf-raise',   name: 'Calf Raises (slow eccentric)', sets: 3, reps: '8',       unit: 'kg', muscles: ['calves'],         tracked: true,  note: '3s lower. Builds lower-leg resilience for running.' },
+          { id: 'soleus-raise', name: 'Bent-Knee Calf Raise (soleus)', sets: 3, reps: '12', unit: 'kg', muscles: ['calves'], tracked: true, note: 'Knees ~30° bent, slow 3s lower. The soleus takes the most load per stride.' },
+          { id: 'tib-raise',    name: 'Tibialis Raises', sets: 2, reps: '15', unit: 'bodyweight', muscles: ['calves'], tracked: false, note: 'Back against wall, heels forward. Shin resilience.' },
           { id: 'march-bridge', name: 'Marching Glute Bridge',        sets: 2, reps: '12 total', unit: 'bodyweight', muscles: ['legs', 'core'], tracked: false, note: 'Keep hips level.' },
+          { id: 'copenhagen',   name: 'Copenhagen Plank (short lever)', sets: 2, reps: '20s/side', unit: 'time', muscles: ['legs', 'core'], tracked: false, note: 'Knee on bench. Adductor strength for hip stability.' },
         ],
       },
       {

@@ -1,6 +1,6 @@
 import { Tag } from '../ui/Tag';
 import { Button } from '../ui/Button';
-import { restDayNote, runDayNote, SESSION_TYPE_LABEL, ACTION_LABEL } from '../../lib/coachNotes';
+import { restDayNote, runDayNote, restDayWork, liftDayNote, SESSION_TYPE_LABEL, ACTION_LABEL } from '../../lib/coachNotes';
 import { zoneForPace, estimateDuration } from '../../lib/logic';
 import { usePlanConfig } from '../../hooks/usePlanConfig';
 import type { Day } from '../../types';
@@ -8,7 +8,8 @@ import type { Day } from '../../types';
 interface SessionCardRestProps {
   variant: 'rest';
   weekMeta: string;
-  gym?: string;
+  /** Absent only when the week has no entry for today at all. */
+  day?: Day;
   done: boolean;
   onComplete: () => void;
   onDetails: () => void;
@@ -40,23 +41,30 @@ export function StatBlock({ label, value, unit, isFirst }: { label: string; valu
 export function SessionCard(props: SessionCardProps) {
   const { zones } = usePlanConfig();
   if (props.variant === 'rest') {
-    const { weekMeta, gym, done, onComplete, onDetails } = props;
-    const actionLabel = gym ? 'Mark lift done' : ACTION_LABEL.REST;
+    const { weekMeta, day, done, onComplete, onDetails } = props;
+    // A REST day is "no running", not "nothing on" — the leg day lives here.
+    const work = restDayWork(day);
+    const actionLabel = work ? 'Mark lift done' : ACTION_LABEL.REST;
     return (
       <div className="stride-rise mb-[26px] rounded-[18px] border border-hairline bg-surface p-[22px]">
         <div className="mb-1.5 flex items-center justify-between">
-          <Tag tone="accent">Rest</Tag>
+          <Tag tone="accent">{work?.tag ?? 'Rest'}</Tag>
           <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-faint">{weekMeta}</span>
         </div>
         <div
           className="my-2 font-display text-[54px] font-extrabold leading-[0.9] tracking-[-0.01em]"
           style={{ fontVariationSettings: "'wdth' 110" }}
         >
-          Rest
+          {work?.headline ?? 'Rest'}
         </div>
+        {work && day && (
+          <div className="mb-[18px] font-mono text-[11px] uppercase tracking-[0.12em] text-muted">{day.title}</div>
+        )}
         <div className="mb-[22px] border-l-2 border-accent py-0.5 pl-4">
           <div className="mb-2 font-mono text-[10.5px] font-semibold uppercase tracking-[0.2em] text-accent">Coach</div>
-          <p className="max-w-[40ch] text-[15.5px] leading-normal text-[#D3DAE1]">{restDayNote()}</p>
+          <p className="max-w-[40ch] text-[15.5px] leading-normal text-[#D3DAE1]">
+            {work && day ? liftDayNote(day) : restDayNote()}
+          </p>
         </div>
         <div className="flex gap-3">
           <Button variant={done ? 'success' : 'primary'} className="flex-1" onClick={onComplete}>

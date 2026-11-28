@@ -1,0 +1,11 @@
+-- Whether a general-fitness plan rolls itself forward.
+--
+-- useBlockExtension (client) and the `extend` branch of api/generate-plan.ts
+-- (server) generate the next block once the athlete reaches the final week of a
+-- `general` plan. That is right for an open-ended rolling block and wrong for a
+-- fixed block that ends in a review: the generated weeks would land on top of
+-- the block being reviewed.
+--
+-- Defaults to true, so every existing and future plan behaves exactly as before.
+-- Set it false on a plan that must end where it says it ends.
+alter table plans add column if not exists auto_extend boolean not null default true;

@@ -32,12 +32,19 @@ interface ProfileRow {
   goal_time: string | null;
 }
 
+const GENERATOR_EXCLUDED_GUIDES = new Set(['game', 'fartlek', 'timeTrial']);
+
 function guideReferenceText(): string {
   const guide = buildSessionGuide({}); // neutral, de-personalized
   return Object.entries(guide)
-    // 'game' is fixture-driven and hand-authored — the model may not produce it,
-    // so it must not learn a coaching guide for it either.
-    .filter(([key]) => key !== 'game')
+    // Guides the model must not learn, because it must not author these sessions:
+    //   game      — fixture-driven, hand-authored from the club schedule.
+    //   fartlek   — added for the hand-authored maintenance block.
+    //   timeTrial — same. Both exist so the app can EXPLAIN them; teaching them
+    //               to the generator would change other users' generated plans,
+    //               which is out of scope for that block. Drop from this list to
+    //               let the generator start prescribing them.
+    .filter(([key]) => !GENERATOR_EXCLUDED_GUIDES.has(key))
     .map(([, g]) => g)
     .map(
       (g) =>
@@ -234,6 +241,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!activePlan || activePlan.mode !== 'general') {
         return res.status(400).json({ error: 'extend requires an active general-fitness plan' });
       }
+
+      // A plan can opt out of rolling itself forward (plans.auto_extend). Read it
+      // separately so a deploy that lands before migration 0005 still extends as
+      // it always did: "column does not exist" (42703) is the only error treated
+      // as "no opt-out". Any OTHER error refuses the extend rather than guessing —
+      // the cost of a wrong guess is a generated block written over a fixed one.
+      const { data: flagRow, error: flagErr } = await supabase
+        .from('plans')
+        .select('auto_extend')
+        .eq('id', activePlan.id)
+        .maybeSingle();
+      if (flagErr && flagErr.code !== '42703') {
+        return res.status(503).json({ error: 'could not read the plan auto_extend flag' });
+      }
+      if (flagRow && (flagRow as { auto_extend?: boolean }).auto_extend === false) {
+        return res.status(409).json({ error: 'this plan does not auto-extend' });
+      }
+
       previousWeeks = activePlan.weeks as Week[];
       const lastWeek = previousWeeks[previousWeeks.length - 1];
       const daysLeft = Math.ceil((new Date(`${lastWeek.dateEnd}T23:59:59`).getTime() - today.getTime()) / 86400000);

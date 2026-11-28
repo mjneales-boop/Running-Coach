@@ -147,7 +147,7 @@ export function DailyScreen({
         <SessionCard
           variant="rest"
           weekMeta={`Wk ${currentWeek.num} · ${currentPhase.short.toLowerCase()}`}
-          gym={todaySession?.gym}
+          day={todaySession}
           done={todayDone}
           onComplete={onCompleteToday}
           onDetails={onOpenDetails}

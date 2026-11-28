@@ -31,6 +31,18 @@ export function useBlockExtension(today: Date) {
 
     void (async () => {
       try {
+        // A plan may opt out of rolling itself forward (plans.auto_extend) — a
+        // fixed block that ends in a review must not be buried under generated
+        // weeks. Read on its own rather than through fetchActivePlan so a bundle
+        // that ships before the migration keeps working: a missing column leaves
+        // `flag` null and the server guard still refuses the extend.
+        const { data: flag } = await supabase
+          .from('plans')
+          .select('auto_extend')
+          .eq('active', true)
+          .maybeSingle();
+        if (flag?.auto_extend === false) return;
+
         const { data } = await supabase.auth.getSession();
         const token = data.session?.access_token;
         if (!token) return;

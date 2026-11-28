@@ -294,6 +294,39 @@ export function buildSessionGuide(cfg: GuideConfig = {}): Record<string, GuideEn
       mistake: 'Drifting faster than goal pace because it feels easy. The point is to groove the exact rhythm, not to prove fitness.',
     },
 
+    fartlek: {
+      key: 'fartlek',
+      label: 'fartlek',
+      oneLiner: 'Surges by feel inside an easy run — speed play, not a workout.',
+      what: `Easy running ${easyAt} broken up by faster surges. Sometimes a set structure (8×1 min); sometimes whatever the route offers — the next tree, bridge or bend. Easy jogging in between, for as long as you need.`,
+      why: 'Fartlek — "speed play" — gets quality into the week without the precision or the cost of a track session. Because you run it by feel rather than to a pace, it trains you to recognise effort for its own sake, which is the skill that keeps you honest in heat, on sand and on hills, where pace lies. It keeps the legs sharp and the running fun.',
+      feel: 'Each surge is smooth — around 10 km effort: quick, but with relaxed shoulders and a soft jaw. You could still manage a short phrase at the end of one. You should finish the run feeling you could have done two more surges.',
+      execute: [
+        'At least 2 km genuinely easy before the first surge.',
+        `Treat sub-T (${subTAt}) as a ceiling, not a target — if a surge is faster than that, it was too hard.`,
+        'Jog the recoveries properly easy. Cut a surge short rather than shortening the jog.',
+        'On an unstructured day, let the route choose: surge to the next landmark, 20–60s, six to ten times.',
+      ],
+      mistake: "Turning the surges into all-out reps. A fartlek run flat out is just a badly paced interval session — it costs a workout's worth of fatigue and teaches you nothing about effort.",
+    },
+
+    timeTrial: {
+      key: 'timeTrial',
+      label: 'time trial',
+      oneLiner: 'An honest effort over a set distance — a check-in, not an exam.',
+      what: `A measured hard effort over a set distance on a flat, repeatable route, with easy running ${easyAt} either side.`,
+      why: 'A time trial is the cheapest fitness test there is: one number, from your own legs, on a course you can run again. It tells you what the block actually did and gives the next one something real to build on. It is a data point, not a verdict on you.',
+      feel: 'Hard, and honestly so — but controlled for the first third. You should be near your limit only in the closing minutes. If you are already struggling in the first kilometre, the pace is wrong.',
+      execute: [
+        'Warm up properly: 2 km easy plus 4 strides, then start within a few minutes.',
+        'Flat, repeatable route, and an early start if it is hot — heat costs seconds you cannot interpret later.',
+        `First kilometre deliberately controlled, nearer sub-T effort (${subTAt}), then build.`,
+        'Aim for an even or slightly negative split — the last kilometre should be the fastest.',
+        'Write the conditions down next to the time, or the number means nothing next time.',
+      ],
+      mistake: "Going out at a 5 km PB pace you haven't trained for. The first kilometre feels free and you pay for it twice over from halfway — and a blown-up trial tells you less about your fitness than an honest, evenly run one.",
+    },
+
     game: {
       key: 'game',
       label: 'match day',

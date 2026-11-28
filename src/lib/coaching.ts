@@ -1,6 +1,10 @@
 import type { GuideEntry } from './sessionGuides';
 import type { Day, Week } from '../types';
 
+/** Recovery BETWEEN reps — "full recovery", "walk-back recovery", "2 min jog recovery". */
+const REP_RECOVERY =
+  /\b(?:full|complete|standing|walk(?:ing)?[-\s]?back|walk|jog(?:ging)?|easy|\d+\s*(?:min|sec|s)\b[^.,;]{0,12}?)\s+recovery\b/gi;
+
 export function guideEntriesForDay(day: Day, guide: Record<string, GuideEntry>): GuideEntry[] {
   const entries: GuideEntry[] = [];
 
@@ -13,7 +17,12 @@ export function guideEntriesForDay(day: Day, guide: Record<string, GuideEntry>):
       break;
     }
     case 'EASY': {
-      const text = day.title + ' ' + (day.notes ?? '');
+      // "Recovery" in the notes usually means the walk-back between strides or
+      // hill sprints, not a recovery RUN. Matching it raw told the athlete a
+      // hill-sprint morning was "pure active recovery — the easiest run on the
+      // schedule". Strip the inter-rep phrasings first, then classify; a note
+      // that actually calls the day a recovery day still matches.
+      const text = (day.title + ' ' + (day.notes ?? '')).replace(REP_RECOVERY, ' ');
       entries.push(/\brecovery\b|\bshakeout\b/i.test(text) ? guide.recovery : guide.easy);
       break;
     }
@@ -24,7 +33,11 @@ export function guideEntriesForDay(day: Day, guide: Record<string, GuideEntry>):
       entries.push(guide.bike);
       break;
     case 'REST':
-      entries.push(guide.rest);
+      // A REST day carrying a `workoutId` is a gym day, not a day off: the
+      // running plan rests while the legs lift. Showing the rest guide there
+      // tells the athlete to put their legs up on the one day they are under
+      // a bar. The strength session has its own screen, so emit no guide.
+      if (!day.workoutId) entries.push(guide.rest);
       break;
     case 'RACE':
       entries.push(guide.race);
@@ -39,6 +52,12 @@ export function guideEntriesForDay(day: Day, guide: Record<string, GuideEntry>):
       // The bare-T patterns are deliberately case-SENSITIVE: /\bT\b/i matched any
       // stray lowercase "t" in the notes.
       if (/\bsteady\b/i.test(text)) entries.push(guide.steady);
+      // Time trial and fartlek come before the sub-T / threshold checks and
+      // before the fall-through default, which would otherwise hand both of
+      // them the sub-T guide — wrong advice in opposite directions: a fartlek
+      // is capped below sub-T, a time trial runs straight through it.
+      else if (/time\s?trial/i.test(text)) entries.push(guide.timeTrial);
+      else if (/\bfartlek\b/i.test(text)) entries.push(guide.fartlek);
       else if (/\bsub-?\s?t(hreshold)?\b/i.test(text)) entries.push(guide.subThreshold);
       else if (/\bthreshold\b/i.test(text) || /@\s*T\b|\bT\s*\(/.test(text)) entries.push(guide.threshold);
       // MP before CV: sessions like "5×1km @ MP + 5×200m @ CV" are MP work with a
