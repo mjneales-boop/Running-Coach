@@ -1,5 +1,6 @@
 import { Eyebrow } from '../ui/Eyebrow';
 import { usePlanConfig } from '../../hooks/usePlanConfig';
+import { blockSummaryLine } from '../../lib/logic';
 import type { PhaseInfo, Week } from '../../types';
 
 function titleCase(s: string) {
@@ -39,7 +40,7 @@ export function HeroCountdown({ daysToRace, week, phase }: HeroCountdownProps) {
           General fitness
         </h1>
         <div className="font-mono text-xs uppercase tracking-[0.12em] text-muted">
-          Rolling 4-week blocks · target pace {race.goalPace || '—'}
+          {blockSummaryLine(weeks, race.goalPace)}
         </div>
         <div className="mt-6 flex items-end gap-3.5">
           <div

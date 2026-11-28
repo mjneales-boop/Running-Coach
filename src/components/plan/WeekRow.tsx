@@ -14,6 +14,11 @@ interface WeekRowProps {
 
 export function WeekRow({ week, focus, maxKm, isCurrent, open, onToggle, onOpenDay }: WeekRowProps) {
   const pct = Math.min(100, Math.round((week.targetKm / maxKm) * 100));
+  // `cutback` and `peak` were stored on every plan and rendered nowhere — the
+  // marathon block only "showed" a cutback because the word happened to be in
+  // the long-run title, which is what `focus` surfaces. Outlined and muted, not
+  // accent and never red: a lighter week is training, not a failure.
+  const flag = week.cutback ? 'Cutback' : week.peak ? 'Peak' : null;
 
   return (
     <div className={`rounded-xl ${isCurrent ? '-mx-3 bg-accent-tint px-3' : ''}`}>
@@ -30,6 +35,11 @@ export function WeekRow({ week, focus, maxKm, isCurrent, open, onToggle, onOpenD
             <div className={`h-full rounded ${isCurrent ? 'bg-accent' : 'bg-faint'}`} style={{ width: `${pct}%` }} />
           </div>
         </div>
+        {flag && (
+          <span className="flex-none rounded-md border border-hairline px-1.5 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-muted">
+            {flag}
+          </span>
+        )}
         {isCurrent && (
           <span className="flex-none rounded-md bg-accent px-1.5 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-accent-ink">
             Now

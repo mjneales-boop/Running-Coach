@@ -117,6 +117,36 @@ export function groupWeeksByPhase(weeks: Week[], phases: PhaseInfo[]): { phase: 
   return groups;
 }
 
+/** '2026-11-30' → '30 Nov'. Local-noon parse so a timezone never shifts the day. */
+function shortDate(iso: string): string {
+  const d = new Date(`${iso}T12:00:00`);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${d.getDate()} ${d.toLocaleDateString('en-US', { month: 'short' })}`;
+}
+
+/**
+ * The subtitle under "General fitness" on Daily, for a plan with no race.
+ *
+ * Every part is derived from the plan. It used to read "Rolling 4-week blocks ·
+ * target pace {goalPace}" for every general plan, which contradicted the
+ * "of N weeks" counter rendered directly beneath it and described rolling
+ * extension on a block that may have `plans.auto_extend` switched off. A plan
+ * with no goal pace drops that clause rather than printing an em dash.
+ */
+export function blockSummaryLine(weeks: Week[], goalPace?: string | null): string {
+  const first = weeks[0];
+  const last = weeks[weeks.length - 1];
+  const parts: string[] = [];
+  if (first && last) {
+    parts.push(`${weeks.length}-week block`);
+    const from = shortDate(first.dateStart);
+    const to = shortDate(last.dateEnd);
+    if (from && to) parts.push(`${from} – ${to}`);
+  }
+  if (goalPace) parts.push(`target pace ${goalPace}`);
+  return parts.join(' · ');
+}
+
 /** The week's defining session (race day, then long run, then quality workout) for a one-line summary. */
 export function weekFocus(week: Week): string {
   const race = week.days.find((d) => d.type === 'RACE');
