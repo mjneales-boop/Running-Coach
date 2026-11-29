@@ -31,11 +31,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const days = Math.min(90, Math.max(1, Number(req.query.days ?? 14)));
   const debug = req.query.debug === '1';
 
-  // Local-time "today" is what the readiness map is keyed by everywhere else in
-  // the app; COROS reports against the account's own timezone, which is the
-  // athlete's, so these agree.
-  const now = new Date();
-  const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  // "Today" has to be the ATHLETE's today. This function runs in UTC, and
+  // useReadiness keys the map by the browser's local date, so deriving it here
+  // put the recovery score on 2026-11-29 for someone whose calendar said the
+  // 30th — the card looks up the local key, finds nothing, and shows an em
+  // dash. In Australia that is wrong for eleven hours out of every twenty-four.
+  // The client sends its own date; this only falls back when it did not.
+  const sent = typeof req.query.today === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.query.today)
+    ? req.query.today
+    : null;
+  const todayKey = sent ?? new Date().toISOString().slice(0, 10);
 
   const raw: Record<string, string> = {};
   const failures: Record<string, string> = {};
@@ -70,11 +75,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const data = buildReadiness(raw, todayKey);
 
+  // Per-metric outcome, so a sync that writes nothing can say WHY: the tool
+  // call failed, or it answered and nothing in the answer parsed. Without this
+  // the two are indistinguishable from the outside, and they need opposite fixes.
+  const countOf = (field: 'sleep' | 'hrv' | 'rhr' | 'score') =>
+    Object.values(data).filter((e) => e[field] != null).length;
+  const metrics = {
+    sleep: { ok: raw.sleep != null, chars: raw.sleep?.length ?? 0, parsed: countOf('sleep') },
+    hrv: { ok: raw.hrv != null, chars: raw.hrv?.length ?? 0, parsed: countOf('hrv') },
+    rhr: { ok: raw.rhr != null, chars: raw.rhr?.length ?? 0, parsed: countOf('rhr') },
+    recovery: { ok: raw.recovery != null, chars: raw.recovery?.length ?? 0, parsed: countOf('score') },
+  };
+
   res.setHeader('Cache-Control', 'no-store');
   res.json({
     data,
     days,
+    today: todayKey,
     dates: Object.keys(data).sort(),
+    metrics,
     ...(Object.keys(failures).length ? { failures } : {}),
     ...(debug ? { raw } : {}),
   });

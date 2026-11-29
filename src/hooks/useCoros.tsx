@@ -6,12 +6,38 @@ import type { ReadinessEntry } from '../types';
 
 type ReadinessMap = Record<string, ReadinessEntry>;
 
+interface MetricOutcome {
+  /** The tool call returned text. */
+  ok: boolean;
+  chars: number;
+  /** How many dates came out of it after parsing. */
+  parsed: number;
+}
+
 interface CorosSyncResponse {
   data: ReadinessMap;
   days: number;
+  today: string;
   dates: string[];
+  metrics?: Record<string, MetricOutcome>;
   /** Per-metric errors — one unavailable metric does not fail the sync. */
   failures?: Record<string, string>;
+}
+
+/**
+ * One line naming what each metric did, for the message under the Settings row.
+ * "no data" and "didn't parse" need opposite fixes, so they are never merged.
+ */
+function describeOutcome(metrics?: Record<string, MetricOutcome>, failures?: Record<string, string>): string | null {
+  const notes: string[] = [];
+  for (const name of ['sleep', 'hrv', 'rhr', 'recovery']) {
+    if (failures?.[name]) notes.push(`${name}: call failed`);
+    else if (!metrics?.[name]?.ok) notes.push(`${name}: not called`);
+    else if (metrics[name].parsed === 0) {
+      notes.push(metrics[name].chars === 0 ? `${name}: no data` : `${name}: didn't parse`);
+    }
+  }
+  return notes.length ? `COROS — ${notes.join(', ')}` : null;
 }
 
 interface UseCoros {
@@ -62,13 +88,17 @@ export function CorosProvider({ children }: { children: ReactNode }) {
     setLastError(null);
 
     try {
-      const res = await authFetch(`/api/coros/sync?days=${days}`);
+      // The athlete's local date, not the server's: this runs in UTC on Vercel,
+      // and the readiness map is keyed by the browser's local day.
+      const now = new Date();
+      const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      const res = await authFetch(`/api/coros/sync?days=${days}&today=${today}`);
       if (!res.ok) {
         const text = await res.text();
         throw new Error(text || `HTTP ${res.status}`);
       }
 
-      const { data, failures }: CorosSyncResponse = await res.json();
+      const { data, metrics, failures }: CorosSyncResponse = await res.json();
 
       // COROS values go UNDER anything hand-logged for the same day: if the
       // athlete typed a number, that is the one they meant.
@@ -91,9 +121,7 @@ export function CorosProvider({ children }: { children: ReactNode }) {
       setLastSynced(new Date());
       // A partial sync is a success with a caveat, not a failure — surface the
       // caveat rather than throwing away three metrics because one was missing.
-      if (failures && Object.keys(failures).length) {
-        setLastError(`No ${Object.keys(failures).join(', ')} from COROS`);
-      }
+      setLastError(describeOutcome(metrics, failures));
       return merged;
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
