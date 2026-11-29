@@ -10,7 +10,8 @@ interface SyncSource {
 const FRESH_WINDOW_MS = 15 * 60 * 1000;
 
 /**
- * Auto-sync Strava (throttled to 15 min) once it reports as connected. Called once from AppShell
+ * Auto-sync Strava for runs and COROS for readiness (both throttled to 15 min)
+ * once each reports as connected. Called once from AppShell
  * (src/App.tsx), which stays mounted for the life of the session, so sync fires
  * regardless of which tab is active — previously this lived in DailyScreen alone, so
  * leaving the Daily tab killed the only sync trigger and other screens (e.g. Coach) were
@@ -19,13 +20,25 @@ const FRESH_WINDOW_MS = 15 * 60 * 1000;
  * The mount-time effects below only fire once per app *launch* (when `connected` first
  * flips true), which isn't enough for an installed PWA: reopening it from the app
  * switcher resumes the existing page instead of remounting it, so a session left running
- * since this morning would never pick up a run uploaded later in the day. The
- * visibilitychange/focus listener re-syncs whenever the app comes back to the foreground
- * and the last sync is stale, independent of any remount.
+ * since this morning would never pick up a run uploaded later in the day, or a sleep
+ * score COROS finalizes after you get up. The visibilitychange/focus listener re-syncs
+ * whenever the app comes back to the foreground and the last sync is stale, independent
+ * of any remount.
  */
-export function useAutoSync(strava: SyncSource) {
+export function useAutoSync(strava: SyncSource, readiness: SyncSource) {
   const stravaRef = useRef(strava);
   stravaRef.current = strava;
+  const readinessRef = useRef(readiness);
+  readinessRef.current = readiness;
+
+  // Readiness is a flat 14-day pull: COROS caps the HRV window at 7 days anyway,
+  // and there is no equivalent of Strava's "first sync grabs everything" case.
+  useEffect(() => {
+    if (readiness.connected === true) {
+      readiness.sync(14).catch(() => {});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [readiness.connected, readiness.sync]);
 
   useEffect(() => {
     if (strava.connected === true) {
@@ -48,6 +61,10 @@ export function useAutoSync(strava: SyncSource) {
       const s = stravaRef.current;
       if (s.connected === true && (!s.lastSynced || Date.now() - s.lastSynced.getTime() > FRESH_WINDOW_MS)) {
         s.sync(7).catch(() => {});
+      }
+      const r = readinessRef.current;
+      if (r.connected === true && (!r.lastSynced || Date.now() - r.lastSynced.getTime() > FRESH_WINDOW_MS)) {
+        r.sync(14).catch(() => {});
       }
     };
     document.addEventListener('visibilitychange', trySync);

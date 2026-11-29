@@ -1,0 +1,128 @@
+import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
+import storage from '../lib/storage';
+import { STORAGE_UPDATED_EVENT } from './useStorage';
+import { authFetch } from '../lib/authFetch';
+import type { ReadinessEntry } from '../types';
+
+type ReadinessMap = Record<string, ReadinessEntry>;
+
+interface CorosSyncResponse {
+  data: ReadinessMap;
+  days: number;
+  dates: string[];
+  /** Per-metric errors — one unavailable metric does not fail the sync. */
+  failures?: Record<string, string>;
+}
+
+interface UseCoros {
+  connected: boolean | null;
+  syncing: boolean;
+  lastSynced: Date | null;
+  lastError: string | null;
+  sync: (days?: number) => Promise<ReadinessMap>;
+  connect: () => void;
+  disconnect: () => Promise<void>;
+}
+
+const CorosContext = createContext<UseCoros | null>(null);
+
+// Single instance lives in CorosProvider (mounted once at the app root) so every
+// screen reads the same connection/sync state, rather than each screen holding an
+// independent copy that only syncs while that screen is mounted.
+export function CorosProvider({ children }: { children: ReactNode }) {
+  const [connected, setConnected] = useState<boolean | null>(null);
+  const [syncing, setSyncing] = useState(false);
+  const [lastSynced, setLastSynced] = useState<Date | null>(null);
+  const [lastError, setLastError] = useState<string | null>(null);
+
+  useEffect(() => {
+    authFetch('/api/coros/status')
+      .then((r) => r.json())
+      .then(({ connected: c }: { connected: boolean }) => setConnected(c))
+      .catch(() => setConnected(false));
+
+    // Handle return from the OAuth callback.
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('coros_connected') === '1') {
+      window.history.replaceState({}, '', window.location.pathname);
+      setConnected(true);
+    }
+    if (params.get('coros_error')) {
+      setLastError(decodeURIComponent(params.get('coros_error')!));
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, []);
+
+  const sync = useCallback(async (days = 14): Promise<ReadinessMap> => {
+    setSyncing(true);
+    setLastError(null);
+
+    try {
+      const res = await authFetch(`/api/coros/sync?days=${days}`);
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(text || `HTTP ${res.status}`);
+      }
+
+      const { data, failures }: CorosSyncResponse = await res.json();
+
+      // COROS values go UNDER anything hand-logged for the same day: if the
+      // athlete typed a number, that is the one they meant.
+      let existing: ReadinessMap = {};
+      const cur = await storage.get('marathon-readiness');
+      if (cur?.value) {
+        try { existing = JSON.parse(cur.value) as ReadinessMap; } catch { /* corrupt cache — start clean */ }
+      }
+
+      const merged: ReadinessMap = { ...existing };
+      for (const [day, vals] of Object.entries(data)) {
+        merged[day] = { ...vals, ...(existing[day] ?? {}) };
+      }
+
+      await storage.set('marathon-readiness', JSON.stringify(merged));
+      window.dispatchEvent(
+        new CustomEvent(STORAGE_UPDATED_EVENT, { detail: { key: 'marathon-readiness' } }),
+      );
+
+      setLastSynced(new Date());
+      // A partial sync is a success with a caveat, not a failure — surface the
+      // caveat rather than throwing away three metrics because one was missing.
+      if (failures && Object.keys(failures).length) {
+        setLastError(`No ${Object.keys(failures).join(', ')} from COROS`);
+      }
+      return merged;
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      setLastError(msg);
+      throw e;
+    } finally {
+      setSyncing(false);
+    }
+  }, []);
+
+  const connect = useCallback(async () => {
+    try {
+      const res = await authFetch('/api/coros/authorize');
+      const { url, error } = (await res.json()) as { url?: string; error?: string };
+      if (url) window.location.href = url;
+      else setLastError(error ?? 'Could not start the COROS connection');
+    } catch {
+      setLastError('Could not start the COROS connection');
+    }
+  }, []);
+
+  const disconnect = useCallback(async () => {
+    await authFetch('/api/coros/status', { method: 'POST' });
+    setConnected(false);
+    setLastSynced(null);
+  }, []);
+
+  const value: UseCoros = { connected, syncing, lastSynced, lastError, sync, connect, disconnect };
+  return <CorosContext.Provider value={value}>{children}</CorosContext.Provider>;
+}
+
+export function useCoros(): UseCoros {
+  const ctx = useContext(CorosContext);
+  if (!ctx) throw new Error('useCoros must be used within a CorosProvider');
+  return ctx;
+}

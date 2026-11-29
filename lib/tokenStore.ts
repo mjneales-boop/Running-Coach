@@ -12,7 +12,7 @@ const admin = createClient(
   { auth: { persistSession: false, autoRefreshToken: false } },
 );
 
-export type Provider = 'strava';
+export type Provider = 'strava' | 'coros';
 
 export interface Tokens {
   accessToken: string;

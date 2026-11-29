@@ -5,6 +5,7 @@ import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { ToggleSwitch } from '../components/ui/ToggleSwitch';
 import { Input } from '../components/ui/Input';
 import { useStrava } from '../hooks/useStrava';
+import { useCoros } from '../hooks/useCoros';
 import { useSettings } from '../hooks/useSettings';
 import { usePlanConfig } from '../hooks/usePlanConfig';
 import { useAuth } from '../hooks/useAuth';
@@ -133,6 +134,7 @@ interface SettingsScreenProps {
 
 export function SettingsScreen({ onBack }: SettingsScreenProps) {
   const strava = useStrava();
+  const coros = useCoros();
   const { settings, update } = useSettings();
   const { weeks, race, athlete, isRace, isAdmin, zones } = usePlanConfig();
   const { session, signOut } = useAuth();
@@ -181,6 +183,20 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
           icon={
             <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="var(--color-ink)" strokeWidth={1.9}>
               <path d="M4 13h4l2.5-7 4 14L18 13h2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          }
+        />
+        <ConnectionRow
+          name="COROS"
+          subtitle="Sleep, HRV & resting HR"
+          connected={coros.connected}
+          onToggle={coros.connected ? coros.disconnect : coros.connect}
+          onSync={coros.connected ? () => coros.sync(14) : undefined}
+          syncing={coros.syncing}
+          lastSynced={coros.lastSynced}
+          icon={
+            <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="var(--color-ink)" strokeWidth={1.9}>
+              <path d="M3 12h3l2-5 3 10 2.5-7 1.5 2h6" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           }
         />

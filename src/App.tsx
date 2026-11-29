@@ -17,6 +17,7 @@ import { RunSummariesProvider } from './hooks/useRunSummaries';
 import { useStorage } from './hooks/useStorage';
 import { GymScheduleProvider, useGymSchedule } from './hooks/useGymSchedule';
 import { StravaProvider, useStrava } from './hooks/useStrava';
+import { CorosProvider, useCoros } from './hooks/useCoros';
 import { useCoachMessages } from './hooks/useCoachMessages';
 import { useAutoSync } from './hooks/useAutoSync';
 import { useBlockExtension } from './hooks/useBlockExtension';
@@ -64,7 +65,9 @@ function AuthGate() {
             <RunSummariesProvider>
               <GymScheduleProvider>
                 <StravaProvider>
-                  <AppShell />
+                  <CorosProvider>
+                    <AppShell />
+                  </CorosProvider>
                 </StravaProvider>
               </GymScheduleProvider>
             </RunSummariesProvider>
@@ -91,8 +94,9 @@ function AppShell() {
   const { gymOverrides, setGymOnDay, removeGymFromDay } = useGymSchedule();
   const [stravaActivities] = useStorage<Record<string, StravaActivity>>('marathon-strava', {});
   const strava = useStrava();
+  const coros = useCoros();
   const { messages: coachMessages, setMessages: setCoachMessages } = useCoachMessages();
-  useAutoSync(strava);
+  useAutoSync(strava, coros);
   useBlockExtension(today);
 
   const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;

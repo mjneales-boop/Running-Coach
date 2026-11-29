@@ -7,7 +7,7 @@ import crypto from 'crypto';
 // replacing the old cross-host state cookie. The user id is not sensitive PII,
 // but nothing here is trusted without a valid signature.
 
-type Provider = 'strava';
+type Provider = 'strava' | 'coros';
 const TTL_MS = 10 * 60 * 1000;
 
 interface StatePayload {

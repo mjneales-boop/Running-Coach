@@ -1,7 +1,7 @@
 # STRIDE — Marathon Coach
 
 Multi-user training dashboard (React 19 + Vite + Tailwind v4) with Supabase auth/Postgres,
-Vercel serverless API routes, per-user Strava sync, and an AI coach.
+Vercel serverless API routes, per-user Strava and COROS sync, and an AI coach.
 Originally a single-athlete dashboard for the EDP Lisbon Marathon 2026 (sub-4:00 goal).
 
 Signup is invite-only: emails must be on the owner-managed `allowed_emails` list
@@ -94,7 +94,8 @@ and this workflow stays as belt-and-braces.
 ```
 api/                    Vercel serverless functions
   coach-chat.ts         Anthropic-backed coach (verifies Supabase JWT)
-  strava/*             OAuth + sync (iron-session cookies; per-user DB tokens in Phase 4)
+  strava/*             OAuth + activity sync (per-user DB tokens)
+  coros/*              OAuth + readiness sync over COROS's MCP endpoint
 lib/                    Server-side helpers (session, token refresh, verifyUser)
 scripts/seed-owner.ts   One-time owner seed/migration (service-role key)
 supabase/migrations/    Schema + RLS + triggers
@@ -122,7 +123,7 @@ writes and offline reads. The pre-multi-user keys (`marathon-*`, `stride-setting
 |---|---|
 | `plans` | Active plan: `weeks`, `zones`, `phases` jsonb |
 | `completions` | `key = weekId-dayAbbr`, entry jsonb, LWW by `updated_at` (epoch ms) |
-| `readiness_entries` | Per-day readiness (hand-logged) |
+| `readiness_entries` | Per-day readiness (COROS sync + hand-logged) |
 | `strava_activities` | Synced activity cache |
 | `strength_logs` | Per-date workout logs, LWW |
 | `user_blobs` | swaps, gymOverrides, exercise-overrides, settings, coach-messages, strava-lastrun, app-settings |
@@ -142,5 +143,5 @@ localStorage.setItem('stride:<uid>:marathon-settings', JSON.stringify({ dateOver
 - React 19 + TypeScript, Vite, Tailwind CSS v4
 - Supabase (Auth + Postgres + RLS)
 - Vercel serverless functions (`@vercel/node`)
-- Anthropic API (coach), Strava OAuth
+- Anthropic API (coach), Strava OAuth, COROS MCP (self-registering OAuth client)
 - Upstash Redis (legacy store, retired after Phase 1 verification)

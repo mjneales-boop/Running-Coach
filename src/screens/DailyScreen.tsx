@@ -16,6 +16,7 @@ import { usePlanConfig } from '../hooks/usePlanConfig';
 import { useCompletion } from '../hooks/useCompletion';
 import { useReadiness } from '../hooks/useReadiness';
 import { useStrava } from '../hooks/useStrava';
+import { useCoros } from '../hooks/useCoros';
 import { useLastRun } from '../hooks/useLastRun';
 import { useSwaps } from '../hooks/useSwaps';
 import { useGymSchedule } from '../hooks/useGymSchedule';
@@ -73,6 +74,7 @@ export function DailyScreen({
   const { swaps } = useSwaps();
   const { gymOverrides } = useGymSchedule();
   const strava = useStrava();
+  const coros = useCoros();
   const lastRun = useLastRun(strava.connected);
   const [stravaActivities] = useStorage<Record<string, StravaActivity>>('marathon-strava', {});
 
@@ -120,8 +122,13 @@ export function DailyScreen({
           : Math.round((avg((e) => e.sleep) ?? readinessEntry.sleep ?? 0) * 10) / 10,
     };
   }, [readiness, athlete, readinessEntry]);
-  // Readiness is hand-logged, so "has any number at all" is the only sensible gate.
-  const hasReadiness = readinessEntry.hrv != null || readinessEntry.rhr != null || readinessEntry.sleep != null;
+  // Readiness can be hand-logged or synced from COROS, so "has any number at
+  // all" is the only sensible gate — not whether a service says it is connected.
+  const hasReadiness =
+    readinessEntry.hrv != null || readinessEntry.rhr != null || readinessEntry.sleep != null;
+  const corosSyncLabel = coros.lastSynced
+    ? coros.lastSynced.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    : null;
 
   const kmDone = weeklyKmDone(currentWeek, completion);
   const nextDay = nextNonRestDay(today, currentWeek, weeks);
@@ -183,13 +190,22 @@ export function DailyScreen({
 
       <div className="stride-rise mb-3.5 flex items-baseline justify-between">
         <Eyebrow>Readiness</Eyebrow>
-        {hasReadiness && (
+        {coros.connected ? (
           <span
-            onClick={onLogReadiness}
+            onClick={() => void coros.sync(14).catch(() => {})}
             className="cursor-pointer font-mono text-[11px] uppercase tracking-[0.14em] text-faint"
           >
-            Update
+            {coros.syncing ? 'Syncing…' : `COROS${corosSyncLabel ? ` · ${corosSyncLabel}` : ''}`}
           </span>
+        ) : (
+          hasReadiness && (
+            <span
+              onClick={onLogReadiness}
+              className="cursor-pointer font-mono text-[11px] uppercase tracking-[0.14em] text-faint"
+            >
+              Update
+            </span>
+          )
         )}
       </div>
       {hasReadiness ? (
