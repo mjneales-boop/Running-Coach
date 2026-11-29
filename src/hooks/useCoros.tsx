@@ -16,6 +16,9 @@ interface CorosSyncResponse {
 
 interface UseCoros {
   connected: boolean | null;
+  /** Between the click and the redirect to COROS — the authorize call has to
+   *  register the OAuth client on its first run, so this is not instant. */
+  connecting: boolean;
   syncing: boolean;
   lastSynced: Date | null;
   lastError: string | null;
@@ -31,6 +34,7 @@ const CorosContext = createContext<UseCoros | null>(null);
 // independent copy that only syncs while that screen is mounted.
 export function CorosProvider({ children }: { children: ReactNode }) {
   const [connected, setConnected] = useState<boolean | null>(null);
+  const [connecting, setConnecting] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [lastSynced, setLastSynced] = useState<Date | null>(null);
   const [lastError, setLastError] = useState<string | null>(null);
@@ -101,14 +105,20 @@ export function CorosProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const connect = useCallback(async () => {
+    setConnecting(true);
+    setLastError(null);
     try {
       const res = await authFetch('/api/coros/authorize');
-      const { url, error } = (await res.json()) as { url?: string; error?: string };
-      if (url) window.location.href = url;
-      else setLastError(error ?? 'Could not start the COROS connection');
-    } catch {
-      setLastError('Could not start the COROS connection');
+      const { url, error } = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+      if (url) {
+        window.location.href = url;
+        return; // leave `connecting` set: the page is navigating away
+      }
+      setLastError(error ?? `Could not start the COROS connection (HTTP ${res.status})`);
+    } catch (e) {
+      setLastError(e instanceof Error ? e.message : 'Could not start the COROS connection');
     }
+    setConnecting(false);
   }, []);
 
   const disconnect = useCallback(async () => {
@@ -117,7 +127,7 @@ export function CorosProvider({ children }: { children: ReactNode }) {
     setLastSynced(null);
   }, []);
 
-  const value: UseCoros = { connected, syncing, lastSynced, lastError, sync, connect, disconnect };
+  const value: UseCoros = { connected, connecting, syncing, lastSynced, lastError, sync, connect, disconnect };
   return <CorosContext.Provider value={value}>{children}</CorosContext.Provider>;
 }
 

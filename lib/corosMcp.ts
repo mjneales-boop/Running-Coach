@@ -77,7 +77,15 @@ export async function getOrRegisterClient(redirectUri: string): Promise<OAuthCli
     .eq('issuer', issuer)
     .eq('redirect_uri', redirectUri)
     .maybeSingle();
-  if (readErr) throw readErr;
+  if (readErr) {
+    // The registered client has nowhere to live until 0006 is applied, and
+    // "Could not find the table 'public.oauth_clients'" in a toast is not
+    // something anyone can act on. Say which migration is missing.
+    if (readErr.code === 'PGRST205' || readErr.code === '42P01') {
+      throw new Error('COROS needs the oauth_clients table — apply supabase/migrations/0006_oauth_clients.sql');
+    }
+    throw readErr;
+  }
   if (existing) {
     return {
       clientId: existing.client_id as string,

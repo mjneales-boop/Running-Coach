@@ -77,6 +77,8 @@ function ConnectionRow({
   onSync,
   syncing,
   lastSynced,
+  lastError,
+  busy,
 }: {
   icon: ReactNode;
   name: string;
@@ -86,6 +88,10 @@ function ConnectionRow({
   onSync?: () => void;
   syncing?: boolean;
   lastSynced?: Date | null;
+  /** Why the last connect or sync failed. Without this the button looks dead. */
+  lastError?: string | null;
+  /** Mid-handshake: the click worked and we are waiting on the provider. */
+  busy?: boolean;
 }) {
   return (
     <div className="border-t border-hairline py-[17px] first:border-t-0">
@@ -101,15 +107,21 @@ function ConnectionRow({
         </div>
         <button
           onClick={onToggle}
-          className={`flex-none whitespace-nowrap rounded-[9px] px-[15px] py-2 font-mono text-[10.5px] font-semibold uppercase tracking-[0.12em] transition-colors ${
+          disabled={busy}
+          className={`flex-none whitespace-nowrap rounded-[9px] px-[15px] py-2 font-mono text-[10.5px] font-semibold uppercase tracking-[0.12em] transition-colors disabled:opacity-50 ${
             connected
               ? 'border border-[rgba(0,217,255,0.4)] bg-accent-tint text-accent'
               : 'border border-hairline-strong text-ink'
           }`}
         >
-          {connected ? 'Connected' : 'Connect'}
+          {busy ? 'Opening…' : connected ? 'Connected' : 'Connect'}
         </button>
       </div>
+      {lastError && (
+        <div className="mt-2.5 pl-[54px]">
+          <p className="max-w-[46ch] text-[12.5px] leading-snug text-[#F59E0B]">{lastError}</p>
+        </div>
+      )}
       {connected && onSync && (
         <div className="mt-3 flex items-center justify-between pl-[54px]">
           <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-faint">
@@ -180,6 +192,7 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
           onSync={strava.connected ? () => strava.sync(90) : undefined}
           syncing={strava.syncing}
           lastSynced={strava.lastSynced}
+          lastError={strava.lastError}
           icon={
             <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="var(--color-ink)" strokeWidth={1.9}>
               <path d="M4 13h4l2.5-7 4 14L18 13h2" strokeLinecap="round" strokeLinejoin="round" />
@@ -194,9 +207,12 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
           onSync={coros.connected ? () => coros.sync(14) : undefined}
           syncing={coros.syncing}
           lastSynced={coros.lastSynced}
+          lastError={coros.lastError}
+          busy={coros.connecting}
           icon={
             <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="var(--color-ink)" strokeWidth={1.9}>
-              <path d="M3 12h3l2-5 3 10 2.5-7 1.5 2h6" strokeLinecap="round" strokeLinejoin="round" />
+              <rect x="6" y="6" width="12" height="12" rx="3.5" />
+              <path d="M9.5 6V3.5h5V6M9.5 18v2.5h5V18M12 9.5V12l1.8 1.3" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           }
         />
