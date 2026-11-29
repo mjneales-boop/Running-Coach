@@ -12,7 +12,7 @@ describe('blockSummaryLine', () => {
   // {goalPace}". It claimed 4 weeks directly above a counter reading "of 8
   // weeks", and described rolling extension on a plan with auto_extend off.
   it('describes the real block, not a hardcoded one', () => {
-    expect(blockSummaryLine(MAINTENANCE_WEEKS)).toBe('8-week block · 30 Nov – 24 Jan');
+    expect(blockSummaryLine(MAINTENANCE_WEEKS)).toBe('8-week block · 7 Dec – 31 Jan');
   });
 
   it('agrees with the week count rendered beside it', () => {
@@ -22,7 +22,7 @@ describe('blockSummaryLine', () => {
   });
 
   it('adds the target pace only when there is one', () => {
-    expect(blockSummaryLine(MAINTENANCE_WEEKS, '5:30')).toBe('8-week block · 30 Nov – 24 Jan · target pace 5:30');
+    expect(blockSummaryLine(MAINTENANCE_WEEKS, '5:30')).toBe('8-week block · 7 Dec – 31 Jan · target pace 5:30');
     // goal_pace is cleared when a race plan becomes a general one, so the
     // clause is dropped rather than printing "target pace —".
     expect(blockSummaryLine(MAINTENANCE_WEEKS, '')).not.toContain('target pace');

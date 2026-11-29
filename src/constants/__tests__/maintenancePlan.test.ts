@@ -5,9 +5,9 @@ import type { DayAbbr } from '../../types';
 
 const DAY_ORDER: DayAbbr[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
-/** Weeks whose Thursday is a real gym session; m4/m5 are the coast trip. */
-const GYM_WEEK_IDS = ['m1', 'm2', 'm3', 'm6', 'm7', 'm8'];
-const TRAVEL_WEEK_IDS = ['m4', 'm5'];
+/** Weeks whose Thursday is a real gym session; m3/m4 fall inside the coast trip. */
+const GYM_WEEK_IDS = ['m1', 'm2', 'm5', 'm6', 'm7', 'm8'];
+const TRAVEL_WEEK_IDS = ['m3', 'm4'];
 
 const addDays = (date: string, n: number): string => {
   const d = new Date(`${date}T00:00:00Z`);
@@ -23,11 +23,26 @@ describe('MAINTENANCE_WEEKS', () => {
     expect(parsed.success, parsed.success ? '' : JSON.stringify(parsed.error.issues[0])).toBe(true);
   });
 
-  it('is 8 weeks, m1–m8, spanning 30 Nov 2026 → 24 Jan 2027', () => {
+  it('is 8 weeks, m1–m8, spanning 7 Dec 2026 → 31 Jan 2027', () => {
     expect(MAINTENANCE_WEEKS).toHaveLength(8);
     expect(MAINTENANCE_WEEKS.map((w) => w.id)).toEqual(['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8']);
-    expect(MAINTENANCE_WEEKS[0].dateStart).toBe('2026-11-30');
-    expect(MAINTENANCE_WEEKS[7].dateEnd).toBe('2027-01-24');
+    expect(MAINTENANCE_WEEKS[0].dateStart).toBe('2026-12-07');
+    expect(MAINTENANCE_WEEKS[7].dateEnd).toBe('2027-01-31');
+  });
+
+  // The start moved from 30 Nov to 7 Dec, but the trip did not: these three
+  // weeks must stay on the real calendar or the Christmas, New Year and
+  // drive-home sessions land on the wrong days.
+  it('keeps the trip weeks pinned to the 22 Dec – 6 Jan trip', () => {
+    const byId = new Map(MAINTENANCE_WEEKS.map((w) => [w.id, w]));
+    expect(byId.get('m3')!.dateStart).toBe('2026-12-21');
+    expect(byId.get('m4')!.dateStart).toBe('2026-12-28');
+    expect(byId.get('m5')!.dateStart).toBe('2027-01-04');
+    const dayOn = (date: string) => MAINTENANCE_WEEKS.flatMap((w) => w.days).find((d) => d.date === date);
+    expect(dayOn('2026-12-22')?.notes ?? '').toMatch(/friend arrives/i);
+    expect(dayOn('2026-12-25')?.title ?? '').toMatch(/christmas/i);
+    expect(dayOn('2027-01-01')?.notes ?? '').toMatch(/new year/i);
+    expect(dayOn('2027-01-06')?.title ?? '').toMatch(/travel home/i);
   });
 
   it('has 7 days per week, mon→sun, every date inside the week range', () => {
@@ -85,7 +100,7 @@ describe('MAINTENANCE_WEEKS', () => {
   });
 
   it('follows the brief’s volume progression', () => {
-    expect(MAINTENANCE_WEEKS.map((w) => w.targetKm)).toEqual([24, 29, 32, 28, 22, 22, 35, 36]);
+    expect(MAINTENANCE_WEEKS.map((w) => w.targetKm)).toEqual([24, 29, 28, 22, 22, 30, 35, 36]);
   });
 
   it('holds one quality session a week, and none in week 1', () => {
@@ -98,7 +113,7 @@ describe('MAINTENANCE_WEEKS', () => {
   });
 
   it('flags the two coast cutback weeks and nothing else', () => {
-    expect(MAINTENANCE_WEEKS.filter((w) => w.cutback).map((w) => w.id)).toEqual(['m5', 'm6']);
+    expect(MAINTENANCE_WEEKS.filter((w) => w.cutback).map((w) => w.id)).toEqual(['m4', 'm5']);
     expect(MAINTENANCE_WEEKS.some((w) => w.peak)).toBe(false);
     expect(MAINTENANCE_WEEKS.some((w) => w.race)).toBe(false);
     expect(MAINTENANCE_WEEKS.some((w) => w.days.some((d) => d.type === 'RACE'))).toBe(false);
@@ -113,11 +128,11 @@ describe('MAINTENANCE_PHASES', () => {
     }
   });
 
-  it('is three bands: Rebuild 1-3, Summer Travel 4-6, Build 7-8', () => {
+  it('is three bands: Rebuild 1-2, Summer Travel 3-5, Build 6-8', () => {
     expect(MAINTENANCE_PHASES.map((p) => [p.num, p.name, p.weeks])).toEqual([
-      [1, 'Rebuild', '1-3'],
-      [2, 'Summer Travel', '4-6'],
-      [3, 'Build', '7-8'],
+      [1, 'Rebuild', '1-2'],
+      [2, 'Summer Travel', '3-5'],
+      [3, 'Build', '6-8'],
     ]);
   });
 });

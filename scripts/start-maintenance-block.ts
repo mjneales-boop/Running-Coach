@@ -34,11 +34,11 @@ import { MAINTENANCE_WEEKS, MAINTENANCE_PHASES } from '../src/constants/maintena
 import { weeksSchema } from '../lib/planSchema';
 import type { Week, Zone } from '../src/types';
 
-const BLOCK_START = '2026-11-30';
-const BLOCK_END = '2027-01-24';
+const BLOCK_START = '2026-12-07';
+const BLOCK_END = '2027-01-31';
 const EXPECTED_WEEK_IDS = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8'];
-const EXPECTED_TARGETS = [24, 29, 32, 28, 22, 22, 35, 36];
-const GYM_WEEK_IDS = ['m1', 'm2', 'm3', 'm6', 'm7', 'm8'];
+const EXPECTED_TARGETS = [24, 29, 28, 22, 22, 30, 35, 36];
+const GYM_WEEK_IDS = ['m1', 'm2', 'm5', 'm6', 'm7', 'm8'];
 const DAY_ORDER = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
 /** D2 — the Lisbon result, kept so the generator has it at the week-8 review. */
@@ -50,7 +50,7 @@ const LISBON_RESULT = { distance: 'Marathon', time: '4:17:27' };
  * for later; auto-extension would not fire until AUTO_EXTEND_FIRES anyway.
  */
 const SET_AUTO_EXTEND_FALSE = !process.argv.includes('--skip-d1');
-const AUTO_EXTEND_FIRES = '2027-01-18'; // m8.dateStart — when useBlockExtension would fire
+const AUTO_EXTEND_FIRES = '2027-01-25'; // m8.dateStart — when useBlockExtension would fire
 
 /** Race fields cleared so `isRace` is false. `race_time` is NOT one of them. */
 const RACE_FIELDS = ['race_name', 'race_date', 'race_location', 'goal_time', 'goal_pace'] as const;
@@ -111,7 +111,7 @@ function verify(weeks: Week[], zones: Zone[], liveZones: Zone[], mode: string) {
   check(weeks.length === 8, 'exactly 8 weeks', `${weeks.length}`);
   check(
     weeks[0]?.dateStart === BLOCK_START && weeks[weeks.length - 1]?.dateEnd === BLOCK_END,
-    'block spans 30 Nov 2026 → 24 Jan 2027',
+    'block spans 7 Dec 2026 → 31 Jan 2027',
     `${weeks[0]?.dateStart} → ${weeks[weeks.length - 1]?.dateEnd}`,
   );
   check(eq(weeks.map((w) => w.targetKm), EXPECTED_TARGETS), 'weekly targets match the brief', weeks.map((w) => w.targetKm).join('/'));
@@ -206,7 +206,10 @@ async function main() {
   verify(MAINTENANCE_WEEKS, liveZones, liveZones, 'general');
 
   // 4. Archive row (D3)
-  console.log('\nArchive of the marathon plan (D3)');
+  // Labelled by what is actually being replaced: on the first run that is the
+  // marathon plan, on a re-run (e.g. re-dating the block) it is the previous
+  // maintenance block. Either way the outgoing weeks are kept before the UPDATE.
+  console.log(`\nArchive of the outgoing plan — ${live!.mode}, ${liveWeeks.length} weeks (D3)`);
   const { data: archives, error: archErr } = await admin
     .from('plans')
     .select('id, weeks')
