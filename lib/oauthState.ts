@@ -23,6 +23,31 @@ function secret(): string {
   return s;
 }
 
+/**
+ * Stateless PKCE.
+ *
+ * The MCP authorization spec requires PKCE, which normally means parking a
+ * random verifier somewhere between /authorize and the callback. There is
+ * nowhere to park it: the Upstash KV store this project was provisioned with no
+ * longer resolves, and a Supabase table for a value with a ten-minute life is
+ * the wrong shape.
+ *
+ * So the verifier is DERIVED from the state and SESSION_PASSWORD rather than
+ * stored. The callback recomputes it from the state it was handed. This is not a
+ * weaker PKCE than the stored kind: the verifier never crosses the wire, never
+ * appears in a URL, and cannot be computed from the state without the server
+ * secret — unlike the common shortcut of stuffing the verifier into the state
+ * itself, which puts it in the redirect URL in plain sight.
+ */
+export function codeVerifierFor(state: string): string {
+  return crypto.createHmac('sha256', secret()).update(`pkce:${state}`).digest('base64url');
+}
+
+/** S256 challenge for the verifier derived from this state. */
+export function codeChallengeFor(state: string): string {
+  return crypto.createHash('sha256').update(codeVerifierFor(state)).digest('base64url');
+}
+
 export function signState(uid: string, provider: Provider): string {
   const payload: StatePayload = {
     uid,

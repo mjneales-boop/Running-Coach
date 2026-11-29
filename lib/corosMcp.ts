@@ -17,10 +17,19 @@
  */
 import { encrypt, decrypt } from './crypto.js';
 import { readRpcEnvelope, flattenToolText, type RpcEnvelope } from './corosParse.js';
+import { codeVerifierFor, codeChallengeFor } from './oauthState.js';
 import { createClient } from '@supabase/supabase-js';
 
-export const MCP_URL = 'https://mcp.coros.com/mcp';
-const DISCOVERY_URL = 'https://mcp.coros.com/.well-known/oauth-authorization-server';
+// mcp.coros.com routes to a regional host (mcpus / mcpeu / mcpcn). Discovery
+// follows wherever it lands, so the region is normally automatic; COROS_MCP_URL
+// pins it for an account whose region the router gets wrong.
+export const MCP_URL = process.env.COROS_MCP_URL ?? 'https://mcp.coros.com/mcp';
+const MCP_ORIGIN = new URL(MCP_URL).origin;
+const DISCOVERY_URL = `${MCP_ORIGIN}/.well-known/oauth-authorization-server`;
+// RFC 8707 resource indicator. The value is the one the protected-resource
+// metadata states, which is the MCP endpoint itself (…/mcp) rather than the
+// bare origin — sending the origin is a different resource and gets rejected.
+const RESOURCE_METADATA_URL = `${MCP_ORIGIN}/.well-known/oauth-protected-resource/mcp`;
 const PROTOCOL_VERSION = '2025-06-18';
 const SCOPES = 'openid mcp.tools offline_access';
 
@@ -39,6 +48,27 @@ export interface Discovery {
 }
 
 let discoveryCache: Discovery | null = null;
+let resourceCache: string | null = null;
+
+/** The `resource` to send with authorize and token requests (RFC 8707). */
+export async function discoverResource(): Promise<string> {
+  if (resourceCache) return resourceCache;
+  try {
+    const res = await fetch(RESOURCE_METADATA_URL, { headers: { Accept: 'application/json' } });
+    if (res.ok) {
+      const meta = (await res.json()) as { resource?: string };
+      if (meta.resource) {
+        resourceCache = meta.resource;
+        return resourceCache;
+      }
+    }
+  } catch {
+    /* fall through to the endpoint URL below */
+  }
+  // The MCP endpoint is its own canonical resource identifier.
+  resourceCache = MCP_URL;
+  return resourceCache;
+}
 
 export async function discover(): Promise<Discovery> {
   if (discoveryCache) return discoveryCache;
@@ -146,6 +176,12 @@ export async function buildAuthorizeUrl(redirectUri: string, state: string): Pro
     redirect_uri: redirectUri,
     scope: SCOPES,
     state,
+    // Both required by the MCP authorization spec. The authorize endpoint
+    // accepts a request without them, then rejects the flow after sign-in with
+    // a bare "Invalid request", so their absence is invisible until too late.
+    code_challenge: codeChallengeFor(state),
+    code_challenge_method: 'S256',
+    resource: await discoverResource(),
   });
   return `${authorization_endpoint}?${params}`;
 }
@@ -176,6 +212,7 @@ async function postToken(body: URLSearchParams, redirectUri: string): Promise<To
   const { clientId, clientSecret } = await getOrRegisterClient(redirectUri);
   body.set('client_id', clientId);
   if (clientSecret) body.set('client_secret', clientSecret);
+  body.set('resource', await discoverResource());
 
   const res = await fetch(token_endpoint, {
     method: 'POST',
@@ -188,9 +225,15 @@ async function postToken(body: URLSearchParams, redirectUri: string): Promise<To
   return toTokenSet((await res.json()) as Record<string, unknown>);
 }
 
-export function exchangeCode(code: string, redirectUri: string): Promise<TokenSet> {
+export function exchangeCode(code: string, state: string, redirectUri: string): Promise<TokenSet> {
   return postToken(
-    new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: redirectUri }),
+    new URLSearchParams({
+      grant_type: 'authorization_code',
+      code,
+      redirect_uri: redirectUri,
+      // Recomputed from the state, never stored — see codeVerifierFor.
+      code_verifier: codeVerifierFor(state),
+    }),
     redirectUri,
   );
 }

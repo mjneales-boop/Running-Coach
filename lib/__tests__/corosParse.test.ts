@@ -9,7 +9,7 @@ import {
   buildReadiness,
   readRpcEnvelope,
   flattenToolText,
-} from '../../../lib/corosParse';
+} from '../corosParse.js';
 
 // Verbatim from the COROS MCP tool guide's documented response example.
 const SLEEP_DOC = `Sleep Overview
