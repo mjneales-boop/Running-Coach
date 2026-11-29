@@ -10,8 +10,7 @@ interface SyncSource {
 const FRESH_WINDOW_MS = 15 * 60 * 1000;
 
 /**
- * Auto-sync Oura (once per app session, plus on foreground return) and Strava (throttled
- * to 15 min) once each service reports as connected. Called once from AppShell
+ * Auto-sync Strava (throttled to 15 min) once it reports as connected. Called once from AppShell
  * (src/App.tsx), which stays mounted for the life of the session, so sync fires
  * regardless of which tab is active — previously this lived in DailyScreen alone, so
  * leaving the Daily tab killed the only sync trigger and other screens (e.g. Coach) were
@@ -20,22 +19,13 @@ const FRESH_WINDOW_MS = 15 * 60 * 1000;
  * The mount-time effects below only fire once per app *launch* (when `connected` first
  * flips true), which isn't enough for an installed PWA: reopening it from the app
  * switcher resumes the existing page instead of remounting it, so a session left running
- * since this morning would never pick up a readiness score that Oura finalizes later in
- * the day. The visibilitychange/focus listener re-syncs whenever the app comes back to
- * the foreground and the last sync is stale, independent of any remount.
+ * since this morning would never pick up a run uploaded later in the day. The
+ * visibilitychange/focus listener re-syncs whenever the app comes back to the foreground
+ * and the last sync is stale, independent of any remount.
  */
-export function useAutoSync(oura: SyncSource, strava: SyncSource) {
-  const ouraRef = useRef(oura);
-  ouraRef.current = oura;
+export function useAutoSync(strava: SyncSource) {
   const stravaRef = useRef(strava);
   stravaRef.current = strava;
-
-  useEffect(() => {
-    if (oura.connected === true) {
-      oura.sync(7).catch(() => {});
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [oura.connected, oura.sync]);
 
   useEffect(() => {
     if (strava.connected === true) {
@@ -55,11 +45,7 @@ export function useAutoSync(oura: SyncSource, strava: SyncSource) {
   useEffect(() => {
     const trySync = () => {
       if (document.visibilityState !== 'visible') return;
-      const o = ouraRef.current;
       const s = stravaRef.current;
-      if (o.connected === true && (!o.lastSynced || Date.now() - o.lastSynced.getTime() > FRESH_WINDOW_MS)) {
-        o.sync(7).catch(() => {});
-      }
       if (s.connected === true && (!s.lastSynced || Date.now() - s.lastSynced.getTime() > FRESH_WINDOW_MS)) {
         s.sync(7).catch(() => {});
       }

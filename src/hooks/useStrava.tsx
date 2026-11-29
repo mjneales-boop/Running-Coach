@@ -31,7 +31,7 @@ const StravaContext = createContext<UseStrava | null>(null);
 
 // Single instance lives in StravaProvider (mounted once at the app root, nested inside
 // CompletionProvider since autoComplete() writes into completion state) so every screen
-// reads the same connection/sync state — see useOura.tsx for why this matters (Daily was
+// reads the same connection/sync state, which matters because Daily was
 // previously the only screen that kept a sync effect alive).
 export function StravaProvider({ children }: { children: ReactNode }) {
   const [connected, setConnected] = useState<boolean | null>(null);

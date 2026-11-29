@@ -27,20 +27,20 @@ function Metric({ label, value, unit, baseline, isFirst }: MetricProps) {
 interface ReadinessCardConnectedProps {
   variant: 'connected';
   entry: ReadinessEntry;
-  /** Effective baselines (profile baseline, or derived from Oura history for new users). */
+  /** Effective baselines (profile baseline, or derived from logged history for new users). */
   baselines?: { hrv: number; rhr: number; sleep: number };
 }
 
-interface ReadinessCardNotConnectedProps {
-  variant: 'not-connected';
-  onConnect: () => void;
+interface ReadinessCardEmptyProps {
+  variant: 'empty';
+  onLog: () => void;
 }
 
-type ReadinessCardProps = ReadinessCardConnectedProps | ReadinessCardNotConnectedProps;
+type ReadinessCardProps = ReadinessCardConnectedProps | ReadinessCardEmptyProps;
 
 export function ReadinessCard(props: ReadinessCardProps) {
   const { athlete } = usePlanConfig();
-  if (props.variant === 'not-connected') {
+  if (props.variant === 'empty') {
     return (
       <div className="stride-rise mb-[26px] rounded-[18px] border border-dashed border-hairline-strong bg-surface px-[22px] py-[30px] text-center">
         <div className="mx-auto mb-4 flex h-[52px] w-[52px] items-center justify-center rounded-full border border-hairline-strong">
@@ -49,13 +49,13 @@ export function ReadinessCard(props: ReadinessCardProps) {
             <path d="M12 7v5l3 2" strokeLinecap="round" />
           </svg>
         </div>
-        <div className="mb-2 text-lg font-bold">Readiness not linked</div>
+        <div className="mb-2 text-lg font-bold">Readiness not logged</div>
         <p className="mx-auto mb-5 max-w-[30ch] text-sm leading-normal text-muted">
-          Connect Oura to see HRV, resting heart rate and sleep — so STRIDE can adjust today's call to how you
-          actually recovered.
+          Log this morning's HRV, resting heart rate and sleep from your watch, and STRIDE can weigh today's call
+          against how you actually recovered.
         </p>
-        <Button variant="primary" className="inline-block px-6" onClick={props.onConnect}>
-          Connect Oura
+        <Button variant="primary" className="inline-block px-6" onClick={props.onLog}>
+          Log readiness
         </Button>
       </div>
     );

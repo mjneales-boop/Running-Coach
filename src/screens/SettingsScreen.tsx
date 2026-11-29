@@ -4,7 +4,6 @@ import { Eyebrow } from '../components/ui/Eyebrow';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { ToggleSwitch } from '../components/ui/ToggleSwitch';
 import { Input } from '../components/ui/Input';
-import { useOura } from '../hooks/useOura';
 import { useStrava } from '../hooks/useStrava';
 import { useSettings } from '../hooks/useSettings';
 import { usePlanConfig } from '../hooks/usePlanConfig';
@@ -133,7 +132,6 @@ interface SettingsScreenProps {
 }
 
 export function SettingsScreen({ onBack }: SettingsScreenProps) {
-  const oura = useOura();
   const strava = useStrava();
   const { settings, update } = useSettings();
   const { weeks, race, athlete, isRace, isAdmin, zones } = usePlanConfig();
@@ -183,20 +181,6 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
           icon={
             <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="var(--color-ink)" strokeWidth={1.9}>
               <path d="M4 13h4l2.5-7 4 14L18 13h2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          }
-        />
-        <ConnectionRow
-          name="Oura Ring"
-          subtitle="Readiness & sleep"
-          connected={oura.connected}
-          onToggle={oura.connected ? oura.disconnect : oura.connect}
-          onSync={oura.connected ? () => oura.sync(30) : undefined}
-          syncing={oura.syncing}
-          lastSynced={oura.lastSynced}
-          icon={
-            <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="var(--color-ink)" strokeWidth={1.9}>
-              <circle cx="12" cy="12" r="7" />
             </svg>
           }
         />

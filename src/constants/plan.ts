@@ -15,7 +15,7 @@ export const ATHLETE = {
   baselineSleep: 7.2,
 };
 
-/** Shown on Daily when readiness has never been logged/synced (fresh install, Oura not connected). */
+/** Shown on Daily when readiness has never been logged (fresh install). */
 export const SEED_READINESS = {
   score: 84,
   hrv: 108,

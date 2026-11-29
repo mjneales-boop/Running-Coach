@@ -16,7 +16,6 @@ import { SwapsProvider, useSwaps } from './hooks/useSwaps';
 import { RunSummariesProvider } from './hooks/useRunSummaries';
 import { useStorage } from './hooks/useStorage';
 import { GymScheduleProvider, useGymSchedule } from './hooks/useGymSchedule';
-import { OuraProvider, useOura } from './hooks/useOura';
 import { StravaProvider, useStrava } from './hooks/useStrava';
 import { useCoachMessages } from './hooks/useCoachMessages';
 import { useAutoSync } from './hooks/useAutoSync';
@@ -64,11 +63,9 @@ function AuthGate() {
           <SwapsProvider>
             <RunSummariesProvider>
               <GymScheduleProvider>
-                <OuraProvider>
-                  <StravaProvider>
-                    <AppShell />
-                  </StravaProvider>
-                </OuraProvider>
+                <StravaProvider>
+                  <AppShell />
+                </StravaProvider>
               </GymScheduleProvider>
             </RunSummariesProvider>
           </SwapsProvider>
@@ -93,10 +90,9 @@ function AppShell() {
   const { swaps, swapDays } = useSwaps();
   const { gymOverrides, setGymOnDay, removeGymFromDay } = useGymSchedule();
   const [stravaActivities] = useStorage<Record<string, StravaActivity>>('marathon-strava', {});
-  const oura = useOura();
   const strava = useStrava();
   const { messages: coachMessages, setMessages: setCoachMessages } = useCoachMessages();
-  useAutoSync(oura, strava);
+  useAutoSync(strava);
   useBlockExtension(today);
 
   const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
@@ -150,6 +146,7 @@ function AppShell() {
               onCompleteToday={completeToday}
               onOpenDetails={openTodayModal}
               onContinueInCoach={continueInCoach}
+              onLogReadiness={() => setReadinessModalOpen(true)}
             />
           )}
           {tab === 'strength' && (
@@ -202,7 +199,7 @@ function AppShell() {
           );
         })()}
 
-      {/* Readiness modal (bridge — retired once Settings/Daily own manual readiness logging) */}
+      {/* Manual readiness logging — the only readiness source since Oura was removed. */}
       {readinessModalOpen && (
         <ReadinessModal
           dateKey={todayKey}

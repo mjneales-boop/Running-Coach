@@ -72,7 +72,7 @@ export interface CoachContext {
     hardSessions: number;
   };
   readiness: {
-    /** false when the athlete hasn't linked Oura / has no readiness data — the coach must NOT cite numbers then. */
+    /** false when the athlete has logged no readiness data — the coach must NOT cite numbers then. */
     connected: boolean;
     score?: number;
     headline: string;
@@ -177,7 +177,7 @@ export function buildCoachContext(
   const weekIndex = findCurrentWeekIndex(today, weeks);
   const phase = currentPhase(week, phases);
   const todaySession = findTodaySession(today, week);
-  // No SEED fallback: a fresh account with no Oura data must NOT inherit the
+  // No SEED fallback: a fresh account with no readiness data must NOT inherit the
   // seed's (owner's) HRV/RHR/sleep numbers — the coach would report them as the
   // user's. Pass the real entry (possibly empty) and flag whether it's real.
   const hasReadiness = readinessEntry.score != null;

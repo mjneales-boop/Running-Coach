@@ -15,7 +15,6 @@ import { usePlan } from '../hooks/usePlan';
 import { usePlanConfig } from '../hooks/usePlanConfig';
 import { useCompletion } from '../hooks/useCompletion';
 import { useReadiness } from '../hooks/useReadiness';
-import { useOura } from '../hooks/useOura';
 import { useStrava } from '../hooks/useStrava';
 import { useLastRun } from '../hooks/useLastRun';
 import { useSwaps } from '../hooks/useSwaps';
@@ -53,6 +52,8 @@ interface DailyScreenProps {
   onOpenDetails: () => void;
   /** Seed the coach chat with the post-run summary and jump to the Coach tab. */
   onContinueInCoach: (summary: string, hadRunData: boolean) => void;
+  /** Open the manual readiness sheet. */
+  onLogReadiness: () => void;
 }
 
 export function DailyScreen({
@@ -62,6 +63,7 @@ export function DailyScreen({
   onCompleteToday,
   onOpenDetails,
   onContinueInCoach,
+  onLogReadiness,
 }: DailyScreenProps) {
   const today = useCurrentDate();
   const { currentWeek: rawCurrentWeek, currentPhase, daysToRace, weeks } = usePlan(today, 0);
@@ -70,7 +72,6 @@ export function DailyScreen({
   const { latestEntry, readiness } = useReadiness();
   const { swaps } = useSwaps();
   const { gymOverrides } = useGymSchedule();
-  const oura = useOura();
   const strava = useStrava();
   const lastRun = useLastRun(strava.connected);
   const [stravaActivities] = useStorage<Record<string, StravaActivity>>('marathon-strava', {});
@@ -103,7 +104,7 @@ export function DailyScreen({
   // the first sync this is empty and the card shows "—" rather than fake data.
   const readinessEntry = latestEntry;
   // A new user has no profile baselines (they'd show "base 0"). Derive them from
-  // their own Oura history; fall back to the latest reading so the number is never 0.
+  // their own logged history; fall back to the latest reading so the number is never 0.
   const baselines = useMemo(() => {
     const vals = Object.values(readiness);
     const avg = (pick: (e: (typeof vals)[number]) => number | undefined): number | undefined => {
@@ -119,9 +120,8 @@ export function DailyScreen({
           : Math.round((avg((e) => e.sleep) ?? readinessEntry.sleep ?? 0) * 10) / 10,
     };
   }, [readiness, athlete, readinessEntry]);
-  const syncTimeLabel = oura.lastSynced
-    ? oura.lastSynced.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    : null;
+  // Readiness is hand-logged, so "has any number at all" is the only sensible gate.
+  const hasReadiness = readinessEntry.hrv != null || readinessEntry.rhr != null || readinessEntry.sleep != null;
 
   const kmDone = weeklyKmDone(currentWeek, completion);
   const nextDay = nextNonRestDay(today, currentWeek, weeks);
@@ -183,19 +183,19 @@ export function DailyScreen({
 
       <div className="stride-rise mb-3.5 flex items-baseline justify-between">
         <Eyebrow>Readiness</Eyebrow>
-        {oura.connected && (
+        {hasReadiness && (
           <span
-            onClick={oura.disconnect}
+            onClick={onLogReadiness}
             className="cursor-pointer font-mono text-[11px] uppercase tracking-[0.14em] text-faint"
           >
-            Oura{syncTimeLabel ? ` · ${syncTimeLabel}` : ''}
+            Update
           </span>
         )}
       </div>
-      {oura.connected ? (
+      {hasReadiness ? (
         <ReadinessCard variant="connected" entry={readinessEntry} baselines={baselines} />
       ) : (
-        <ReadinessCard variant="not-connected" onConnect={oura.connect} />
+        <ReadinessCard variant="empty" onLog={onLogReadiness} />
       )}
 
       <div className="stride-rise mb-3.5 flex items-baseline justify-between">

@@ -1,7 +1,7 @@
 # STRIDE — Marathon Coach
 
 Multi-user training dashboard (React 19 + Vite + Tailwind v4) with Supabase auth/Postgres,
-Vercel serverless API routes, per-user Strava/Oura sync, and an AI coach.
+Vercel serverless API routes, per-user Strava sync, and an AI coach.
 Originally a single-athlete dashboard for the EDP Lisbon Marathon 2026 (sub-4:00 goal).
 
 Signup is invite-only: emails must be on the owner-managed `allowed_emails` list
@@ -34,7 +34,7 @@ npm run typecheck:server
 2. Set environment variables (see `.env.example`):
    - `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (client)
    - `SUPABASE_URL`, `SUPABASE_ANON_KEY` (server routes)
-   - `ANTHROPIC_API_KEY`, `SESSION_PASSWORD`, `STRAVA_*`, `OURA_*`
+   - `ANTHROPIC_API_KEY`, `SESSION_PASSWORD`, `STRAVA_*`
    - Note: `SUPABASE_SERVICE_ROLE_KEY` is **not** set in Vercel — it is only used
      locally by the seed script.
 3. Deploy. `vercel.json` handles SPA routing so refreshes don't 404.
@@ -94,7 +94,7 @@ and this workflow stays as belt-and-braces.
 ```
 api/                    Vercel serverless functions
   coach-chat.ts         Anthropic-backed coach (verifies Supabase JWT)
-  strava/* oura/*       OAuth + sync (iron-session cookies; per-user DB tokens in Phase 4)
+  strava/*             OAuth + sync (iron-session cookies; per-user DB tokens in Phase 4)
 lib/                    Server-side helpers (session, token refresh, verifyUser)
 scripts/seed-owner.ts   One-time owner seed/migration (service-role key)
 supabase/migrations/    Schema + RLS + triggers
@@ -122,7 +122,7 @@ writes and offline reads. The pre-multi-user keys (`marathon-*`, `stride-setting
 |---|---|
 | `plans` | Active plan: `weeks`, `zones`, `phases` jsonb |
 | `completions` | `key = weekId-dayAbbr`, entry jsonb, LWW by `updated_at` (epoch ms) |
-| `readiness_entries` | Per-day readiness (manual + Oura) |
+| `readiness_entries` | Per-day readiness (hand-logged) |
 | `strava_activities` | Synced activity cache |
 | `strength_logs` | Per-date workout logs, LWW |
 | `user_blobs` | swaps, gymOverrides, exercise-overrides, settings, coach-messages, strava-lastrun, app-settings |
@@ -142,5 +142,5 @@ localStorage.setItem('stride:<uid>:marathon-settings', JSON.stringify({ dateOver
 - React 19 + TypeScript, Vite, Tailwind CSS v4
 - Supabase (Auth + Postgres + RLS)
 - Vercel serverless functions (`@vercel/node`)
-- Anthropic API (coach), Strava + Oura OAuth
+- Anthropic API (coach), Strava OAuth
 - Upstash Redis (legacy store, retired after Phase 1 verification)

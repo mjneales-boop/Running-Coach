@@ -35,7 +35,7 @@ export function useStorage<T>(
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
-  // Re-read when an external writer (e.g. useOura.sync) signals a change
+  // Re-read when an external writer (e.g. useStrava.sync) signals a change
   useEffect(() => {
     const handler = (e: Event) => {
       const detail = (e as CustomEvent<{ key: string }>).detail;
